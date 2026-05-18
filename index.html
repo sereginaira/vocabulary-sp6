@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>FlipCards: English-Russian Vocabulary with Audio</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none; /* slightly better for card click, but text selection still possible */
+    }
+
+    body {
+      background: linear-gradient(145deg, #f5f7fc 0%, #e9eef4 100%);
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      padding: 2rem 1rem;
+      color: #1e2a3e;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #1f3b4c, #2c5a6e);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .sub {
+      text-align: center;
+      color: #4a627a;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+      border-bottom: 2px solid #cbd5e1;
+      display: inline-block;
+      width: auto;
+      margin-left: auto;
+      margin-right: auto;
+      padding-bottom: 0.5rem;
+    }
+
+    /* stats + controls */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      max-width: 1300px;
+      margin: 0 auto 2rem auto;
+      background: rgba(255,255,240,0.6);
+      backdrop-filter: blur(4px);
+      padding: 0.8rem 1.5rem;
+      border-radius: 60px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+    }
+
+    .counter {
+      background: #2c5a6e;
+      color: white;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .reset-view {
+      background: #f0f3f8;
+      border: none;
+      padding: 0.4rem 1.2rem;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .reset-view:hover {
+      background: #dce3ec;
+      transform: scale(0.97);
+    }
+
+    /* responsive grid */
+    .cards-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.8rem;
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+
+    /* flip card container */
+    .flip-card {
+      background-color: transparent;
+      width: 260px;
+      height: 300px;
+      perspective: 1200px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+      border-radius: 24px;
+      box-shadow: 0 15px 30px -12px rgba(0,0,0,0.2);
+    }
+
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* front + back common styles */
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1.2rem;
+      box-sizing: border-box;
+      background: white;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #ffffff, #fef9e6);
+      border: 1px solid rgba(255,215,150,0.5);
+      transform: rotateY(0deg);
+    }
+
+    .card-back {
+      background: #1f3e48;
+      background-image: radial-gradient(circle at 10% 20%, #2a5f6e, #14323e);
+      color: #f9f3e2;
+      transform: rotateY(180deg);
+      justify-content: center;
+      gap: 0.8rem;
+    }
+
+    /* english text front */
+    .english-word {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1e2f3c;
+      word-break: break-word;
+      line-height: 1.3;
+      margin-bottom: 1rem;
+      background: #fcf3e0;
+      padding: 0.3rem 0.6rem;
+      border-radius: 60px;
+      display: inline-block;
+    }
+
+    .part-of-speech {
+      font-size: 0.75rem;
+      color: #8b6b3c;
+      background: #fffaee;
+      padding: 0.2rem 0.6rem;
+      border-radius: 30px;
+      margin-top: 0.2rem;
+    }
+
+    /* back translation style */
+    .translation {
+      font-size: 1.5rem;
+      font-weight: 600;
+      background: rgba(255,245,215,0.2);
+      padding: 0.4rem 1rem;
+      border-radius: 50px;
+      backdrop-filter: blur(2px);
+    }
+
+    .translation-desc {
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    /* audio button */
+    .audio-btn {
+      background: rgba(255,255,240,0.9);
+      border: none;
+      border-radius: 60px;
+      width: 44px;
+      height: 44px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      margin-top: 0.8rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      color: #2c5a6e;
+    }
+
+    .audio-btn:hover {
+      background: #ffe0a3;
+      transform: scale(1.05);
+    }
+
+    .back-audio {
+      background: rgba(255,245,200,0.3);
+      color: #ffefc0;
+      margin-top: 0.4rem;
+    }
+
+    .back-audio:hover {
+      background: rgba(255,235,170,0.6);
+      color: #2c3e2b;
+    }
+
+    /* hint helper */
+    .flip-hint {
+      font-size: 0.7rem;
+      margin-top: 1rem;
+      color: #6c8d9e;
+      background: #eef3fa;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: 0.8rem;
+      color: #5e7e97;
+    }
+
+    @media (max-width: 700px) {
+      .flip-card {
+        width: 220px;
+        height: 280px;
+      }
+      .english-word {
+        font-size: 1.2rem;
+      }
+      .translation {
+        font-size: 1.2rem;
+      }
+      .toolbar {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>📖 Vocabulary Flip Cards</h1>
+<div style="text-align: center;">
+  <div class="sub">🇬🇧 English → Russian 🇷🇺 | tap card to flip | 🔊 listen</div>
+</div>
+
+<div class="toolbar">
+  <div class="counter" id="cardCounter">📇 Cards: 0</div>
+  <button class="reset-view" id="resetFlipBtn">⟳ Close all cards</button>
+</div>
+
+<div class="cards-grid" id="cardsGrid"></div>
+<footer>🎧 Click the speaker icon to hear the English pronunciation • Tap any card to see translation</footer>
+
+<script>
+  // --------------------------------------------------------------
+  // VOCABULARY DATA (English & Russian) – extracted and curated from all modules
+  // Based on the content provided: modules 1a to 10d + extensive reading
+  // Contains main words, phrases, collocations.
+  // --------------------------------------------------------------
+  const vocabulary = [
+    // Module 1a: Family & appearance
+    ["age", "возраст"], ["aunt", "тётя"], ["big", "большой"], ["brother", "брат"], ["child", "ребёнок"], ["children", "дети"],
+    ["cousin", "двоюродный брат / сестра"], ["curly", "кудрявый"], ["daughter", "дочь"], ["dad", "папа"], ["fair", "светлый (волосы)"],
+    ["fat", "толстый"], ["grey hair", "седые волосы"], ["hair", "волосы"], ["height", "рост"], ["husband", "муж"],
+    ["long", "длинный"], ["middle aged", "среднего возраста"], ["mum", "мама"], ["old", "старый"], ["parents", "родители"],
+    ["short", "короткий"], ["sister", "сестра"], ["slim", "стройный"], ["son", "сын"], ["straight", "прямой"], ["twins", "близнецы"],
+    ["uncle", "дядя"], ["wavy", "волнистый"], ["weight", "вес"], ["wife", "жена"], ["young", "молодой"],
+    ["be in one’s early sixties", "быть немногим старше 60"], ["be married to sb", "быть женатым/замужем за кем-либо"],
+    // 1b Personal info
+    ["address", "адрес"], ["camera", "фотоаппарат"], ["computer", "компьютер"], ["nationality", "национальность"],
+    ["postcode", "почтовый индекс"], ["skateboard", "скейтборд"], ["surname", "фамилия"], ["watch", "часы"],
+    ["alarm clock", "будильник"], ["credit card", "кредитная карта"], ["date of birth", "дата рождения"],
+    ["driving licence", "водительское удостоверение"], ["expiry date", "дата истечения срока"],
+    ["full name", "полное имя"], ["home address", "домашний адрес"], ["identity card", "удостоверение личности"],
+    ["join a club", "вступать в клуб"], ["membership card", "членский билет"], ["telephone number", "номер телефона"],
+    // 1c Countries & geography
+    ["Brazil", "Бразилия"], ["Brazilian", "бразильский / бразилец"], ["Britain", "Великобритания"], ["British", "британский"],
+    ["Chile", "Чили"], ["Chilean", "чилийский"], ["compass", "компас"], ["desert", "пустыня"], ["east", "восток"],
+    ["Germany", "Германия"], ["German", "немецкий"], ["Japan", "Япония"], ["Japanese", "японский"], ["location", "местонахождение"],
+    ["mountains", "горы"], ["north", "север"], ["Poland", "Польша"], ["Polish", "польский"], ["Russia", "Россия"],
+    ["Russian", "русский"], ["south", "юг"], ["Spain", "Испания"], ["Spanish", "испанский"], ["valley", "долина"], ["west", "запад"],
+    ["map", "карта"], ["currency", "валюта"], ["population", "население"], ["the United Kingdom", "Соединённое Королевство"],
+    // Module 2a Dates, celebrations
+    ["January", "январь"], ["February", "февраль"], ["March", "март"], ["April", "апрель"], ["May", "май"], ["June", "июнь"],
+    ["July", "июль"], ["August", "август"], ["September", "сентябрь"], ["October", "октябрь"], ["November", "ноябрь"], ["December", "декабрь"],
+    ["Monday", "понедельник"], ["Tuesday", "вторник"], ["Wednesday", "среда"], ["Thursday", "четверг"], ["Friday", "пятница"],
+    ["Saturday", "суббота"], ["Sunday", "воскресенье"], ["birthday", "день рождения"], ["celebrate", "праздновать"],
+    ["a quarter past nine", "четверть десятого"], ["half past eight", "половина девятого"], ["Halloween", "Хэллоуин"],
+    // 2b My place / furniture
+    ["armchair", "кресло"], ["basin", "раковина"], ["bathroom", "ванная комната"], ["bathtub", "ванна"], ["bedroom", "спальня"],
+    ["bookcase", "книжный шкаф"], ["carpet", "ковёр"], ["ceiling", "потолок"], ["cooker", "кухонная плита"], ["cupboard", "буфет"],
+    ["curtain", "штора"], ["fireplace", "камин"], ["floor", "пол"], ["fridge", "холодильник"], ["kitchen", "кухня"], ["mirror", "зеркало"],
+    ["painting", "картина"], ["shelf", "полка"], ["sink", "раковина"], ["study", "кабинет"], ["vase", "ваза"], ["wardrobe", "шкаф"],
+    ["coffee table", "журнальный столик"], ["living room", "гостиная"], ["dining room", "столовая"], ["Watch out!", "Осторожно!"],
+    // 2c Neighbourhood
+    ["baker’s", "булочная"], ["bank", "банк"], ["café", "кафе"], ["chemist’s", "аптека"], ["greengrocer’s", "овощной магазин"],
+    ["library", "библиотека"], ["newsagent’s", "газетный киоск"], ["stamp", "почтовая марка"], ["supermarket", "супермаркет"],
+    ["post office", "почта"], ["toy shop", "магазин игрушек"], ["teddy bear", "плюшевый мишка"],
+    // Module 3 Road safety & transport
+    ["brakes", "тормоза"], ["cross", "переходить"], ["dangerous", "опасный"], ["driver", "водитель"], ["kerb", "обочина"],
+    ["pavement", "тротуар"], ["pedestrian", "пешеход"], ["safe", "безопасный"], ["traffic lights", "светофор"],
+    ["zebra crossing", "пешеходный переход"], ["seat belt", "ремень безопасности"], ["bike lane", "велосипедная дорожка"],
+    ["drive a car", "водить машину"], ["turn right", "повернуть направо"], ["go straight on", "идти прямо"],
+    // 3c hobbies & personality
+    ["hobby", "хобби"], ["fan", "фанат"], ["team", "команда"], ["famous for", "известен чем-либо"], ["racing car driver", "автогонщик"],
+    ["underground", "метро"], ["double-decker bus", "двухэтажный автобус"],
+    // Module 4 daily routines & preferences
+    ["always", "всегда"], ["often", "часто"], ["sometimes", "иногда"], ["never", "никогда"], ["rarely", "редко"],
+    ["brush teeth", "чистить зубы"], ["do homework", "делать домашнее задание"], ["have a shower", "принимать душ"],
+    ["play sports", "играть в спорт"], ["listen to music", "слушать музыку"], ["comedy", "комедия"], ["exciting", "захватывающий"],
+    ["boring", "скучный"], ["delicious", "очень вкусный"], ["disgusting", "отвратительный"], ["thriller", "триллер"],
+    ["science fiction", "фантастика"], ["reality show", "реалити-шоу"], ["eat out", "питаться вне дома"],
+    // Module 5 Festivals & celebrations
+    ["bake", "печь"], ["dance", "танцевать"], ["make a cake", "печь торт"], ["Good luck!", "Удачи!"], ["celebration", "празднование"],
+    ["costume", "костюм"], ["exchange gifts", "обмениваться подарками"], ["traditional", "традиционный"], ["Thanksgiving", "День благодарения"],
+    ["decorate the house", "украшать дом"], ["have a great time", "прекрасно проводить время"], ["fireworks", "фейерверк"],
+    ["Valentine’s Day", "День святого Валентина"],
+    // Module 6 Free time & games
+    ["photography", "фотография"], ["be keen on", "увлекаться"], ["be fond of", "любить что-либо"], ["chess", "шахматы"],
+    ["darts", "дартс"], ["dominoes", "домино"], ["win", "выигрывать"], ["lose", "проигрывать"], ["board game", "настольная игра"],
+    ["jigsaw puzzle", "пазл"], ["Snakes and Ladders", "Змеи и лестницы"], ["explore", "исследовать"], ["lonely", "одинокий"],
+    // Module 7 Past & biographies
+    ["yesterday", "вчера"], ["last week", "на прошлой неделе"], ["ghost town", "город-призрак"], ["modern", "современный"],
+    ["crowded", "переполненный"], ["polluted", "загрязнённый"], ["biography", "биография"], ["cartoon", "мультфильм"],
+    ["generation", "поколение"], ["sound film", "звуковой фильм"], ["superhero", "супергерой"], ["invisible", "невидимый"],
+    ["rescue", "спасать"], ["fight criminals", "бороться с преступниками"],
+    // Module 8 Rules & housing
+    ["accommodation", "размещение"], ["cottage", "коттедж"], ["palace", "дворец"], ["it’s forbidden", "это запрещено"],
+    ["make noise", "шуметь"], ["feed animals", "кормить животных"], ["aquarium", "аквариум"], ["friendly", "дружелюбный"],
+    ["stadium", "стадион"], ["department store", "универмаг"], ["rent", "арендовать"], ["tidy", "опрятный"],
+    ["observatory", "смотровая площадка"], ["ground floor", "первый этаж"],
+    // Module 9 Food & cooking
+    ["biscuit", "печенье"], ["cereal", "крупа"], ["chocolate", "шоколад"], ["cuisine", "кухня"], ["dairy", "молочный продукт"],
+    ["dessert", "десерт"], ["honey", "мёд"], ["lamb", "ягнёнок"], ["onion", "лук"], ["pepper", "перец"], ["potato", "картофель"],
+    ["sausage", "колбаса"], ["toast", "тост"], ["yoghurt", "йогурт"], ["fish and chips", "рыба с жареным картофелем"],
+    ["roast beef", "ростбиф"], ["main course", "основное блюдо"], ["starter", "закуска"], ["recipe", "рецепт"], ["add", "добавлять"],
+    ["boil", "кипятить"], ["fry", "жарить"], ["mix", "смешивать"], ["baking powder", "разрыхлитель"], ["sour", "кислый"], ["spicy", "острый"],
+    // Module 10 Holidays & weather & clothing
+    ["exotic", "экзотический"], ["tomb", "гробница"], ["buy souvenirs", "покупать сувениры"], ["go sightseeing", "осматривать достопримечательности"],
+    ["travel abroad", "путешествовать за границей"], ["cloudy", "облачно"], ["foggy", "туманный"], ["rainy", "дождливый"],
+    ["sunny", "солнечный"], ["windy", "ветреный"], ["jacket", "куртка"], ["scarf", "шарф"], ["shorts", "шорты"],
+    ["trainers", "кроссовки"], ["boiling hot", "очень жарко"], ["freezing cold", "очень холодно"], ["have a picnic", "устраивать пикник"],
+    ["look forward to", "ожидать с нетерпением"], ["architecture", "архитектура"], ["castle", "замок"], ["kilt", "килт"], ["bagpipes", "волынка"],
+    ["crown jewels", "королевские драгоценности"], ["volcano", "вулкан"], ["check in", "регистрироваться в отеле"],
+    // Extra common useful phrases & grammar items from the texts
+    ["as well as", "так же как"], ["surface area", "площадь поверхности"], ["solar system", "Солнечная система"],
+    ["do the shopping", "делать покупки"], ["make a phone call", "звонить по телефону"], ["Trick or treat!", "Угости, а то пожалеешь!"],
+    ["calm down", "успокоиться"], ["give sb a hand", "помочь кому-либо"], ["traffic warden", "дорожный инспектор"],
+    ["be careful", "быть осторожным"], ["get around", "передвигаться"], ["mobile phone", "мобильный телефон"],
+    ["surf the net", "серфить в интернете"], ["soap opera", "мыльная опера"], ["Easter", "Пасха"], ["rent a boat", "арендовать лодку"],
+    ["sunbathe", "загорать"], ["double room", "двухместный номер"]
+  ];
+  
+  // Remove potential duplicates by using Map (keep first occurrence)
+  const uniqueVocab = [];
+  const seen = new Set();
+  for (const [eng, rus] of vocabulary) {
+    const key = eng.trim().toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueVocab.push([eng, rus]);
+    }
+  }
+  
+  const cardsData = uniqueVocab;  // final dataset
+  
+  // DOM elements
+  const gridContainer = document.getElementById('cardsGrid');
+  const counterSpan = document.getElementById('cardCounter');
+  const resetBtn = document.getElementById('resetFlipBtn');
+  
+  // display card count
+  counterSpan.innerText = `📇 Cards: ${cardsData.length}`;
+  
+  // speech function
+  function speakEnglish(text) {
+    if (!window.speechSynthesis) {
+      console.warn("SpeechSynthesis not supported");
+      return;
+    }
+    // cancel any ongoing to avoid overlapping
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.9;
+    utterance.pitch = 1.0;
+    window.speechSynthesis.speak(utterance);
+  }
+  
+  // create flip card for each entry
+  function buildCards() {
+    gridContainer.innerHTML = '';
+    cardsData.forEach(([englishWord, russianTranslation]) => {
+      const card = document.createElement('div');
+      card.className = 'flip-card';
+      
+      const inner = document.createElement('div');
+      inner.className = 'flip-card-inner';
+      
+      // FRONT side
+      const frontDiv = document.createElement('div');
+      frontDiv.className = 'card-front';
+      
+      const wordSpan = document.createElement('div');
+      wordSpan.className = 'english-word';
+      wordSpan.innerText = englishWord;
+      
+      const partHint = document.createElement('div');
+      partHint.className = 'part-of-speech';
+      partHint.innerText = 'tap to flip ↺';
+      
+      const audioBtnFront = document.createElement('button');
+      audioBtnFront.className = 'audio-btn';
+      audioBtnFront.innerHTML = '🔊';
+      audioBtnFront.setAttribute('aria-label', 'pronounce');
+      audioBtnFront.title = 'Listen to pronunciation';
+      // prevent card flip when clicking audio button
+      audioBtnFront.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakEnglish(englishWord);
+      });
+      
+      frontDiv.appendChild(wordSpan);
+      frontDiv.appendChild(partHint);
+      frontDiv.appendChild(audioBtnFront);
+      
+      // BACK side
+      const backDiv = document.createElement('div');
+      backDiv.className = 'card-back';
+      
+      const translSpan = document.createElement('div');
+      translSpan.className = 'translation';
+      translSpan.innerText = russianTranslation;
+      
+      const smallDesc = document.createElement('div');
+      smallDesc.className = 'translation-desc';
+      smallDesc.innerText = '🇷🇺 translation';
+      
+      const audioBtnBack = document.createElement('button');
+      audioBtnBack.className = 'audio-btn back-audio';
+      audioBtnBack.innerHTML = '🔊';
+      audioBtnBack.title = 'Hear English again';
+      audioBtnBack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakEnglish(englishWord);
+      });
+      
+      backDiv.appendChild(translSpan);
+      backDiv.appendChild(smallDesc);
+      backDiv.appendChild(audioBtnBack);
+      
+      inner.appendChild(frontDiv);
+      inner.appendChild(backDiv);
+      card.appendChild(inner);
+      
+      // flip on card click (toggle class)
+      card.addEventListener('click', (e) => {
+        // if click originated from audio button, do not flip
+        // stopPropagation already used, but double-check target
+        if (e.target.closest('.audio-btn')) return;
+        card.classList.toggle('flipped');
+      });
+      
+      gridContainer.appendChild(card);
+    });
+  }
+  
+  // reset all cards to front side
+  function resetAllFlips() {
+    const allCards = document.querySelectorAll('.flip-card');
+    allCards.forEach(card => {
+      card.classList.remove('flipped');
+    });
+  }
+  
+  // event listener for reset button
+  resetBtn.addEventListener('click', () => {
+    resetAllFlips();
+  });
+  
+  // Build the interface
+  buildCards();
+  
+  // optional: small service to ensure that any dynamic content is safe
+  // also add keyboard / a11y
+  console.log(`Vocabulary flashcards ready: ${cardsData.length} cards with voice support`);
+</script>
+</body>
+</html>
